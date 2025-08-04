@@ -1,59 +1,164 @@
+// // import mongoose from "mongoose";
+// // import jwt from "jsonwebtoken";
+// // import bcrypt from "bcrypt";
+
+// // const userSchema = new mongoose.Schema({
+// //   name: {
+// //     type: String,
+// //     required: [true, "Please Enter Your Name"],
+// //   },
+// //   email: {
+// //     type: String,
+// //     required: [true, "Please Enter Your Email"],
+// //     unique: true,
+// //   },
+// //   phone: {
+// //     type: String,
+// //     required: [true, "Please Enter Your Phone Number"],
+// //   },
+// //   password: {
+// //     type: String,
+// //     required: [true, "Please Enter Your Password"],
+// //     minlength: [6, "Password must be at least 6 characters"],
+// //     select: false,
+// //   },
+// //   role: {
+// //     type: String,
+// //     enum: ["Job Seeker", "Employer"],
+// //     required: true,
+// //   },
+// // });
+
+// // // Password hash
+// // userSchema.pre("save", async function (next) {
+// //   if (!this.isModified("password")) return next();
+// //   this.password = await bcrypt.hash(this.password, 10);
+// //   next();
+// // });
+
+// // // Compare password
+// // userSchema.methods.comparePassword = async function (enteredPassword) {
+// //   return await bcrypt.compare(enteredPassword, this.password);
+// // };
+
+// // // Generate JWT token
+// // userSchema.methods.getJWTToken = function () {
+// //   return jwt.sign({ _id: this._id }, process.env.JWT_SECRET_KEY, {
+// //     expiresIn: process.env.JWT_EXPIRE,
+// //   });
+// // };
+
+// // export const User = mongoose.model("User", userSchema);
+
+
+
+// import mongoose from "mongoose";
+// import jwt from "jsonwebtoken";
+// import bcrypt from "bcrypt";
+
+// const userSchema = new mongoose.Schema({
+//   name: {
+//     type: String,
+//     required: [true, "Please Enter Your Name"],
+//   },
+//   email: {
+//     type: String,
+//     required: [true, "Please Enter Your Email"],
+//     unique: true,
+//   },
+//   phone: {
+//     type: String,
+//     required: [true, "Please Enter Your Phone Number"],
+//   },
+//   password: {
+//     type: String,
+//     required: [true, "Please Enter Your Password"],
+//     minlength: [6, "Password must be at least 6 characters"],
+//     select: false,
+//   },
+//   role: {
+//     type: String,
+//     enum: ["Job Seeker", "Employer"],
+//     required: true,
+//   },
+// });
+
+// // Password hash
+// userSchema.pre("save", async function (next) {
+//   if (!this.isModified("password")) return next();
+//   this.password = await bcrypt.hash(this.password, 10);
+//   next();
+// });
+
+// // Compare password
+// userSchema.methods.comparePassword = async function (enteredPassword) {
+//   return await bcrypt.compare(enteredPassword, this.password);
+// };
+
+// // Generate JWT token - FIXED: Use consistent property name
+// userSchema.methods.getJWTToken = function () {
+//   return jwt.sign({ id: this._id }, process.env.JWT_SECRET_KEY, {
+//     expiresIn: process.env.JWT_EXPIRE,
+//   });
+// };
+
+// export const User = mongoose.model("User", userSchema);
+
+
+
+
 import mongoose from "mongoose";
-import validator from "validator";
-import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
+
 const userSchema = new mongoose.Schema({
   name: {
     type: String,
-    required: [true, "Please enter your Name!"],
-    minLength: [3, "Name must contain at least 3 Characters!"],
-    maxLength: [30, "Name cannot exceed 30 Characters!"],
+    required: [true, "Please Enter Your Name"],
   },
   email: {
     type: String,
-    required: [true, "Please enter your Email!"],
-    validate: [validator.isEmail, "Please provide a valid Email!"],
+    required: [true, "Please Enter Your Email"],
+    unique: true,
   },
   phone: {
-    type: Number,
-    required: [true, "Please enter your Phone Number!"],
+    type: String,
+    required: false, // Make phone optional for Google login
   },
   password: {
     type: String,
-    required: [true, "Please provide a Password!"],
-    minLength: [8, "Password must contain at least 8 characters!"],
-    maxLength: [32, "Password cannot exceed 32 characters!"],
+    required: false, // Make password optional for Google login
+    minlength: [6, "Password must be at least 6 characters"],
     select: false,
   },
   role: {
     type: String,
-    required: [true, "Please select a role"],
     enum: ["Job Seeker", "Employer"],
+    required: true,
   },
-  createdAt: {
-    type: Date,
-    default: Date.now,
+  googleId: {
+    type: String,
+    unique: true,
+    sparse: true, // Allows null values for non-Google users
   },
 });
 
-
-//ENCRYPTING THE PASSWORD WHEN THE USER REGISTERS OR MODIFIES HIS PASSWORD
+// Password hash
 userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) {
-    next();
-  }
+  if (!this.isModified("password") || !this.password) return next();
   this.password = await bcrypt.hash(this.password, 10);
+  next();
 });
 
-//COMPARING THE USER PASSWORD ENTERED BY USER WITH THE USER SAVED PASSWORD
+// Compare password
 userSchema.methods.comparePassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
-//GENERATING A JWT TOKEN WHEN A USER REGISTERS OR LOGINS, IT DEPENDS ON OUR CODE THAT WHEN DO WE NEED TO GENERATE THE JWT TOKEN WHEN THE USER LOGIN OR REGISTER OR FOR BOTH. 
+// Generate JWT token
 userSchema.methods.getJWTToken = function () {
   return jwt.sign({ id: this._id }, process.env.JWT_SECRET_KEY, {
-    expiresIn: process.env.JWT_EXPIRES,
+    expiresIn: process.env.JWT_EXPIRE,
   });
 };
 
